@@ -6,7 +6,8 @@ bin/node_modules/
 __pycache__/
 *.py[cod]
 
-# Runtime and temporary data
+# Runtime and generated data
+data/
 tmp/
 *.log
 
