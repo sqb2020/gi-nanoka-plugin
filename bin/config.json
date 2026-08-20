@@ -1,0 +1,19 @@
+{
+  "chrome": {
+    "path": ""
+  },
+  "screenshot": {
+    "language": "zh",
+    "device_scale_factor": 2
+  },
+  "python": {
+    "path": "python"
+  },
+  "admin": {
+    "qq": 3138739755
+  },
+  "notify": {
+    "friends": [],
+    "groups": []
+  }
+}

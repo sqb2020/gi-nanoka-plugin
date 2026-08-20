@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+bin/node_modules/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Runtime and temporary data
+tmp/
+*.log
+
+# Local runtime configuration
+# Keep the tracked default config; ignore only optional local overrides.
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
