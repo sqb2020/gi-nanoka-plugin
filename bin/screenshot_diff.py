@@ -15,7 +15,6 @@ Diff 页面截图脚本 - Selenium 版本
 import io
 import json
 import os
-import subprocess
 import sys
 import time
 import urllib.request
@@ -171,23 +170,6 @@ def main():
             file_size = os.stat(screenshot_file).st_size
             print(f"备用截图完成 ({file_size / 1024:.1f} KB)")
 
-        # ===== 5. 可选：清理并重新截图变更项 =====
-        # （此功能依赖 API，不可用时优雅跳过）
-        if versions:
-            try:
-                diff_url_api = f"https://static.nanoka.cc/gi/{to_ver}/diff/from-{from_ver}/en.json"
-                req = urllib.request.Request(
-                    diff_url_api, headers={"User-Agent": "Mozilla/5.0"}
-                )
-                with urllib.request.urlopen(req, timeout=15) as resp:
-                    data = json.loads(resp.read().decode("utf-8"))
-                items = data.get("items", [])
-                if items:
-                    print("\n=== 清理变更项并重新截图 ===")
-                    cleanup_and_rescreenshot_local(items)
-            except Exception:
-                pass  # API 不可用，跳过清理
-
         print(f"输出: {os.path.abspath(screenshot_file)}")
 
     except Exception as e:
@@ -205,59 +187,6 @@ def main():
 
     finally:
         driver.quit()
-
-
-def cleanup_and_rescreenshot_local(items):
-    """删除变更项的本地数据并重新截图（仅删除文件夹，不依赖 API 获取名称）"""
-    data_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
-    script_dir = os.path.dirname(os.path.abspath(__file__))
-
-    by_entity = {}
-    for item in items:
-        entity = item.get("entity")
-        if entity in ("character", "weapon", "artifact"):
-            by_entity.setdefault(entity, []).append({
-                "id": item.get("id", item.get("name", "")),
-                "displayName": item.get("name", item.get("id", "")),
-            })
-
-    if not by_entity:
-        print("  无变更项需要清理")
-        return
-
-    print(f"  变更分类: {', '.join(f'{k}={len(v)}' for k, v in by_entity.items())}")
-
-    for entity, id_list in by_entity.items():
-        entity_dir = os.path.join(data_dir, entity)
-        script_path = os.path.join(script_dir, f"screenshot_{entity}.py")
-
-        for entry in id_list:
-            folder_name = sanitize_filename(entry["displayName"] or entry["id"])
-            target_dir = os.path.join(entity_dir, folder_name)
-            if os.path.isdir(target_dir):
-                import shutil
-                shutil.rmtree(target_dir, ignore_errors=True)
-                print(f"    已删除: {folder_name}")
-
-        tmp_file = os.path.join(script_dir, f"_update_{entity}.json")
-        try:
-            with open(tmp_file, "w", encoding="utf-8") as f:
-                json.dump({entity + "s": id_list}, f, ensure_ascii=False, indent=2)
-            subprocess.run(
-                [sys.executable, script_path, "--update-list", tmp_file],
-                check=True, timeout=300,
-            )
-        except subprocess.TimeoutExpired:
-            print(f"    重新截图 {entity} 超时")
-        except subprocess.CalledProcessError as e:
-            print(f"    重新截图 {entity} 失败: {e}")
-        except Exception as e:
-            print(f"    重新截图 {entity} 出错: {e}")
-        finally:
-            try:
-                os.remove(tmp_file)
-            except Exception:
-                pass
 
 
 if __name__ == "__main__":
