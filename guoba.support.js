@@ -25,9 +25,12 @@ export function supportGuoba() {
       title: "nanoka 图鉴更新推送",
       isV3: true,
       isV2: false,
-      version: "1.0.0",
+      version: "5.0.0",
+      author: "sqb_whu",
+      authorLink: "https://gitee.com/sqb_whu",
+      link: "https://gitee.com/sqb_whu/gi-nanoka-plugin",
       description: "检测 gi.nanoka.cc 的新角色 / 新圣遗物 / 新武器 / 测试服新版本（diff 更新）并推送到群。" +
-        "纯 Node 实现，直接读取 CDN 数据，无需 Python 与 Chrome。",
+        "纯 Node 实现，直接读取 CDN 数据，无需 Python 与 Chrome；推送附带深色主题详情长图。",
       icon: "game-icons:ancient-sword",
       iconColor: "#b892ff"
     },

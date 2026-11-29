@@ -1,0 +1,18 @@
+{
+  "name": "gi-nanoka-plugin",
+  "version": "5.0.0",
+  "description": "TRSS-Yunzai 图鉴更新推送插件：检测 gi.nanoka.cc 的新角色 / 新圣遗物 / 新武器 / 测试服新版本并推送，纯 Node 实现，无需 Python / Chrome",
+  "type": "module",
+  "main": "index.js",
+  "author": "sqb_whu",
+  "license": "MIT",
+  "homepage": "https://gitee.com/sqb_whu/gi-nanoka-plugin",
+  "repository": {
+    "type": "git",
+    "url": "https://gitee.com/sqb_whu/gi-nanoka-plugin.git"
+  },
+  "dependencies": {},
+  "engines": {
+    "node": ">=18"
+  }
+}
