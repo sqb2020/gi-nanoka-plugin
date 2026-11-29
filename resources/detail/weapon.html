@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-cn">
+<head>
+<meta charset="utf-8">
+<style>
+  {{@ fontCss}}
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 760px;
+    font-family: "HYWh", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif;
+    background: #12141c;
+    color: #d6dae3;
+  }
+  #container { padding: 16px 14px 18px; }
+  .head {
+    position: relative; overflow: hidden;
+    background: linear-gradient(150deg, #26301f 0%, #181b2a 70%);
+    border-radius: 16px; padding: 20px 22px; border-top: 3px solid #d4a94e;
+  }
+  .head .glow {
+    position: absolute; right: -50px; top: -50px; width: 220px; height: 220px;
+    border-radius: 50%; background: radial-gradient(circle, #d4a94e2e 0%, transparent 70%);
+  }
+  .head-row { display: flex; align-items: center; gap: 16px; position: relative; }
+  .icon {
+    width: 84px; height: 84px; border-radius: 16px;
+    border: 2px solid #d4a94e88; background: #20242f; flex: none; object-fit: cover;
+  }
+  .name { font-size: 30px; font-weight: 800; color: #f3f5fa; letter-spacing: 2px; }
+  .stars { color: #f5c75a; font-size: 15px; letter-spacing: 2px; margin-top: 2px; }
+  .chips { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .chip {
+    font-size: 12px; padding: 2px 10px; border-radius: 20px;
+    color: #e4c98a; border: 1px solid #d4a94e66; background: #d4a94e14;
+  }
+  .panel {
+    display: flex; margin-top: 14px; background: rgba(0,0,0,.25);
+    border-radius: 10px; padding: 10px 6px; position: relative;
+  }
+  .panel .cell { flex: 1; text-align: center; }
+  .panel .v { font-size: 16px; font-weight: 700; color: #eef1f7; }
+  .panel .k { font-size: 11px; color: #8a91a3; margin-top: 2px; }
+  .intro { margin-top: 10px; font-size: 13px; color: #a9b0bf; line-height: 1.7; position: relative; }
+  .refine { margin-top: 10px; background: #1d2130; border-radius: 12px; padding: 12px 14px; }
+  .refine-head { display: flex; align-items: center; gap: 10px; }
+  .refine-tag {
+    font-size: 12px; font-weight: 700; color: #1d2130; background: #d4a94e;
+    border-radius: 4px; padding: 1px 8px; flex: none;
+  }
+  .refine-head .nm { font-size: 15px; font-weight: 700; color: #ffd780; letter-spacing: 1px; }
+  .desc { margin-top: 8px; font-size: 13px; line-height: 1.75; color: #c3c9d6; word-break: break-all; }
+  .footer { margin-top: 14px; font-size: 11.5px; color: #666d7e; text-align: center; }
+</style>
+</head>
+<body>
+<div id="container">
+  <div class="head">
+    <div class="glow"></div>
+    <div class="head-row">
+      {{if w.icon}}<img class="icon" src="{{w.icon}}" onerror="this.style.display='none'">{{/if}}
+      <div>
+        <div class="name">{{w.name}}</div>
+        <div class="stars">{{w.stars}}</div>
+        <div class="chips">
+          {{if w.weaponType}}<span class="chip">{{w.weaponType}}</span>{{/if}}
+          {{if w.sub}}<span class="chip">{{w.sub}}</span>{{/if}}
+          {{if w.atk}}<span class="chip">{{labelBaseAtk}} {{w.atk}}</span>{{/if}}
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="cell"><div class="v">{{w.atk}}</div><div class="k">{{labelBaseAtk}} · {{labelPanel}}</div></div>
+      {{if w.sub}}<div class="cell"><div class="v">—</div><div class="k">{{w.sub}} · {{labelPanel}}</div></div>{{/if}}
+    </div>
+    {{if w.desc && !w.refinements.length}}<div class="intro">{{w.desc}}</div>{{/if}}
+  </div>
+
+  {{each w.refinements r}}
+  <div class="refine">
+    <div class="refine-head">
+      <span class="refine-tag">{{r.label}}</span>
+      <span class="nm">{{r.name}}</span>
+    </div>
+    <div class="desc">{{@ r.desc}}</div>
+  </div>
+  {{/each}}
+
+  <div class="footer">gi.nanoka.cc 图鉴更新推送 · 数据版权同 nanoka 网站</div>
+</div>
+</body>
+</html>

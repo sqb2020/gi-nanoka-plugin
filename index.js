@@ -1,38 +1,12 @@
 /* global logger */
 
-import fs from "fs"
-import path from "path"
-import { fileURLToPath } from "url"
-import { startNanokaUpdater } from "./apps/nanoka-cc-updater.js"
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
-
-// 导出消息响应插件
+/**
+ * gi.nanoka.cc 图鉴更新推送 / 查询
+ *
+ * 纯 Node 实现，直接读取 nanoka 的 CDN JSON，不需要 Python、Chrome，也没有额外依赖。
+ * 定时检查与订阅指令在 apps/nanoka-updater.js，图鉴查询在 apps/nanoka-query.js。
+ */
 export * from "./apps/nanoka-query.js"
+export * from "./apps/nanoka-updater.js"
 
-logger.mark("[nanoka-cc] gi.nanoka.cc 图鉴查询插件已加载")
-
-// 检查各数据目录
-const categories = [
-  { dir: path.join(__dirname, "data", "diff"), label: "diff" },
-  { dir: path.join(__dirname, "data", "character"), label: "角色" },
-  { dir: path.join(__dirname, "data", "artifact"), label: "圣遗物" },
-  { dir: path.join(__dirname, "data", "weapon"), label: "武器" },
-]
-
-for (const cat of categories) {
-  if (!fs.existsSync(cat.dir)) {
-    logger.warn(`[nanoka-cc] 数据目录不存在: ${cat.dir}`)
-    logger.warn(`[nanoka-cc] 请先运行截图脚本填充 ${cat.label} 数据`)
-  } else {
-    const count = cat.label === "diff"
-      ? fs.readdirSync(cat.dir).filter((file) => file.endsWith(".png")).length
-      : fs.readdirSync(cat.dir).filter((file) =>
-        fs.statSync(path.join(cat.dir, file)).isDirectory()
-      ).length
-    logger.mark(`[nanoka-cc] ${cat.label}: ${count} 项`)
-  }
-}
-
-// 启动 2 小时自动更新检查
-startNanokaUpdater()
+logger.mark("[nanoka] gi.nanoka.cc 图鉴更新推送插件已加载（无需 Python / Chrome）")

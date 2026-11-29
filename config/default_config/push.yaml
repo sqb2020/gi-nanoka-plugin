@@ -1,0 +1,49 @@
+# 每隔多久检查一次 CDN（分钟）。可选值：
+#   5 10 12 15 20 30 60 120 180 240 360 480 720 1440
+# 测试服数据一般 3~7 天更新一次，默认 2 小时足够；修改后需重启 Yunzai 生效
+checkInterval: 120
+
+# 推送内容的语言：zh（中文）/ en（英文）
+language: zh
+
+# 接收推送的群聊。最省事的办法：在群里发送 #订阅图鉴更新，会自动写入
+groups: []
+
+# 额外接收推送的私聊（主人私聊发送 #订阅图鉴更新 即可写入），留空则不私聊
+friends: []
+
+# 推送哪几类更新
+notify:
+  newCharacter: true   # 新角色
+  newWeapon: true      # 新武器
+  newArtifact: true    # 新圣遗物
+  versionDiff: true    # 测试服新版本（diff 更新）
+  liveVersion: true    # 正式服新版本
+  withImage: true      # 推送附带图标
+  # 同一轮检查发现的多类更新合并成一条消息。
+  # 官方 QQ 机器人（QQBot）的主动消息约每群每月 4 条，强烈建议保持开启
+  merge: true
+
+# 角色的其他形态（旅行者的各元素形态、奇偶等，ID 形如 10000005-2）不单独当作新角色推送
+notifyCharacterVariants: false
+
+# 真化 / 超越武器（ID 以 3 开头）不单独当作新武器推送
+notifyBeyondWeapon: false
+
+# 「有调整」一节中忽略的分区（填 CDN 的分区名），例如觉得规则术语太吵可加 linkedTerms
+diffIgnoreSections: []
+
+# 「有调整」每类最多列出多少个条目，其余折叠成「另有 N 项」
+maxListed: 10
+
+# 允许在群里订阅的权限：master（仅主人）/ owner（群主）/ admin（群主或管理员）/ all（所有人）
+subscribePermission: admin
+
+# Yunzai 启动后是否补查一次（上次检查已超过 10 分钟才会真正请求 CDN）
+startupCheck: true
+
+# 某个群 / 个人推送失败后，最多再尝试几轮；0 表示失败即放弃
+maxRetry: 3
+
+# 连续向多个目标推送时的间隔（毫秒），避免触发风控
+sendDelay: 1000

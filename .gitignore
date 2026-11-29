@@ -1,21 +1,10 @@
-# Dependencies
-node_modules/
-bin/node_modules/
+# 运行时生成的用户配置
+config/config/
 
-# Python cache
-__pycache__/
-*.py[cod]
-
-# Runtime and generated data
+# 运行时数据（状态快照）
 data/
-tmp/
+
+node_modules/
 *.log
-
-# Local runtime configuration
-# Keep the tracked default config; ignore only optional local overrides.
-
-# OS/editor files
 .DS_Store
 Thumbs.db
-.vscode/
-.idea/

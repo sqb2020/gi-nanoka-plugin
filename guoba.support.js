@@ -1,170 +1,149 @@
-import fs from "fs"
-import path from "path"
-import { fileURLToPath } from "url"
+/**
+ * 锅巴面板（guoba-plugin / guoba-plugin-next）配置界面
+ *
+ * 面板保存时传来的字段名可以带点号（如 notify.merge），
+ * Config.set 会展开成嵌套结构后再写进 config/config/push.yaml。
+ */
+import Config, { INTERVALS, PERMISSIONS } from "./components/Config.js"
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const CONFIG_PATH = path.join(__dirname, "bin", "config.json")
+const intervalOptions = minutes => ({
+  label: minutes < 60 ? `每 ${minutes} 分钟` : `每 ${minutes / 60} 小时`,
+  value: minutes
+})
 
-// ============================================================
-// 配置读写（直接操作 bin/config.json，和 updater 同一份配置）
-// ============================================================
-
-function _readConfig() {
-  try {
-    const raw = fs.readFileSync(CONFIG_PATH, "utf-8")
-    return JSON.parse(raw)
-  } catch {
-    return {}
-  }
-}
-
-function _writeConfig(cfg) {
-  fs.writeFileSync(CONFIG_PATH, JSON.stringify(cfg, null, 2), "utf-8")
-}
-
-/** 将 dot-path 写入嵌套对象（如 "screenshot.language" → obj.screenshot.language） */
-function _deepSet(obj, dotPath, value) {
-  const keys = dotPath.split(".")
-  let cur = obj
-  for (let i = 0; i < keys.length - 1; i++) {
-    if (!cur[keys[i]] || typeof cur[keys[i]] !== "object") {
-      cur[keys[i]] = {}
-    }
-    cur = cur[keys[i]]
-  }
-  cur[keys[keys.length - 1]] = value
-}
-
-// ============================================================
-// Guoba 入口
-// ============================================================
+const switchField = (key, label, bottomHelpMessage) => ({
+  field: key,
+  label,
+  bottomHelpMessage,
+  component: "Switch"
+})
 
 export function supportGuoba() {
   return {
     pluginInfo: {
-      name: "gi-nanoka-cc",
-      title: "gi.nanoka.cc 图鉴查询",
+      name: "gi-nanoka-plugin",
+      title: "nanoka 图鉴更新推送",
       isV3: true,
       isV2: false,
-      description:
-        "基于 gi.nanoka.cc 网站的角色 / 圣遗物 / 武器图鉴截图查询插件，" +
-        "支持精炼等级查询、版本更新记录查看，每 2 小时自动检查并增量更新截图。",
+      version: "1.0.0",
+      description: "检测 gi.nanoka.cc 的新角色 / 新圣遗物 / 新武器 / 测试服新版本（diff 更新）并推送到群。" +
+        "纯 Node 实现，直接读取 CDN 数据，无需 Python 与 Chrome。",
       icon: "game-icons:ancient-sword",
-      iconColor: "#b892ff",
+      iconColor: "#b892ff"
     },
     configInfo: {
       schemas: [
-        // ---- Chrome ----
+        // ---- 推送设置 ----
+        { label: "推送设置", component: "SOFT_GROUP_BEGIN" },
         {
-          label: "Chrome 浏览器",
-          component: "SOFT_GROUP_BEGIN",
+          field: "groups",
+          label: "推送群聊",
+          bottomHelpMessage: "也可以直接在群里发送 #订阅图鉴更新",
+          component: "GSelectGroup",
+          componentProps: { placeholder: "选择要接收推送的群" }
         },
         {
-          field: "chrome.path",
-          label: "Chrome 可执行文件路径",
-          bottomHelpMessage: "留空则使用系统默认 Chrome",
-          component: "Input",
-          componentProps: {
-            placeholder: "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
-          },
+          field: "friends",
+          label: "私聊推送",
+          bottomHelpMessage: "留空则不私聊；主人私聊发送 #订阅图鉴更新 也会加入",
+          component: "GSelectFriend",
+          componentProps: { placeholder: "选择要接收推送的好友" }
         },
+        switchField("notify.newCharacter", "新角色", "图鉴里出现新角色时推送"),
+        switchField("notify.newWeapon", "新武器", "图鉴里出现新武器时推送"),
+        switchField("notify.newArtifact", "新圣遗物", "图鉴里出现新圣遗物时推送"),
+        switchField("notify.versionDiff", "测试服新版本", "数据版本号变化（diff 更新）时推送变更摘要"),
+        switchField("notify.liveVersion", "正式服新版本", "正式服版本号变化时推送"),
+        switchField("notify.withImage", "附带图标", "新增条目附带官网图标（取不到时自动只发文字）"),
+        switchField(
+          "notify.merge",
+          "合并为一条消息",
+          "同一轮检查发现的多类更新合并成一条。官方 QQ 机器人（QQBot）的主动消息约每群每月 4 条，建议保持开启"
+        ),
 
-        // ---- 截图 ----
+        // ---- 检查设置 ----
+        { label: "检查设置", component: "SOFT_GROUP_BEGIN" },
         {
-          label: "截图设置",
-          component: "SOFT_GROUP_BEGIN",
+          field: "checkInterval",
+          label: "检查间隔",
+          bottomHelpMessage: "修改后需重启 Yunzai 生效",
+          component: "Select",
+          componentProps: { options: INTERVALS.map(intervalOptions) }
         },
         {
-          field: "screenshot.language",
-          label: "截图语言",
-          bottomHelpMessage: "zh（中文）或 en（英文）",
-          component: "Input",
+          field: "language",
+          label: "推送语言",
+          component: "Select",
           componentProps: {
-            placeholder: "zh",
-          },
+            options: [
+              { label: "中文", value: "zh" },
+              { label: "English", value: "en" }
+            ]
+          }
         },
         {
-          field: "screenshot.device_scale_factor",
-          label: "截图 DPR",
-          bottomHelpMessage: "2 = 高清，1 = 标准",
+          field: "subscribePermission",
+          label: "群内订阅权限",
+          bottomHelpMessage: "谁可以在群里发送 #订阅图鉴更新",
+          component: "Select",
+          componentProps: {
+            options: [
+              { label: "仅主人", value: "master" },
+              { label: "群主", value: "owner" },
+              { label: "群主或管理员", value: "admin" },
+              { label: "所有人", value: "all" }
+            ].filter(option => PERMISSIONS.includes(option.value))
+          }
+        },
+        switchField("startupCheck", "启动时补查", "Yunzai 启动后补查一次，把停机期间错过的更新补上"),
+
+        // ---- 过滤与重试 ----
+        { label: "过滤与重试", component: "SOFT_GROUP_BEGIN" },
+        switchField(
+          "notifyCharacterVariants",
+          "角色的其他形态也算新角色",
+          "旅行者的各元素形态、奇偶等（ID 形如 10000005-2）默认不单独推送"
+        ),
+        switchField("notifyBeyondWeapon", "真化 / 超越武器也算新武器", "ID 以 3 开头的武器默认不单独推送"),
+        {
+          field: "maxListed",
+          label: "「有调整」每类最多列出",
+          bottomHelpMessage: "超出部分折叠成「另有 N 项」",
           component: "InputNumber",
-          componentProps: {
-            min: 1,
-            max: 4,
-            step: 1,
-            placeholder: "2",
-          },
-        },
-
-        // ---- Python ----
-        {
-          label: "Python 环境",
-          component: "SOFT_GROUP_BEGIN",
+          componentProps: { min: 3, max: 50, step: 1 }
         },
         {
-          field: "python.path",
-          label: "Python 解释器路径",
-          bottomHelpMessage: "默认 python，也可填完整路径",
-          component: "Input",
-          componentProps: {
-            placeholder: "python",
-          },
-        },
-
-        // ---- 推送通知 ----
-        {
-          label: "更新通知推送",
-          component: "SOFT_GROUP_BEGIN",
-        },
-        {
-          field: "admin.qq",
-          label: "管理员 QQ",
-          bottomHelpMessage: "更新通知始终私聊该账号",
+          field: "maxRetry",
+          label: "推送失败重试次数",
+          bottomHelpMessage: "某个群 / 个人推送失败后，最多再尝试几轮；0 表示失败即放弃",
           component: "InputNumber",
-          componentProps: {
-            placeholder: "3138739755",
-          },
+          componentProps: { min: 0, max: 10, step: 1 }
         },
         {
-          field: "notify.friends",
-          label: "额外私聊 QQ",
-          bottomHelpMessage: "除管理员外额外接收私聊通知的 QQ 号",
-          component: "GTags",
-          componentProps: {
-            allowAdd: true,
-            allowDel: true,
-            valueFormatter: ((v) => Number.parseInt(v)).toString(),
-          },
-        },
-        {
-          field: "notify.groups",
-          label: "群聊推送群号",
-          bottomHelpMessage: "接收更新通知的群聊号",
-          component: "GTags",
-          componentProps: {
-            allowAdd: true,
-            allowDel: true,
-            valueFormatter: ((v) => Number.parseInt(v)).toString(),
-          },
-        },
+          field: "sendDelay",
+          label: "推送间隔（毫秒）",
+          bottomHelpMessage: "连续向多个群推送时的间隔，避免触发风控",
+          component: "InputNumber",
+          componentProps: { min: 0, max: 60000, step: 100 }
+        }
       ],
 
       getConfigData() {
-        return _readConfig()
+        return Config.get()
       },
 
       setConfigData(data, { Result }) {
         try {
-          const cfg = _readConfig()
-          for (const key of Object.keys(data)) {
-            _deepSet(cfg, key, data[key])
+          const patch = {}
+          for (const [key, value] of Object.entries(data || {})) {
+            if (value !== undefined) patch[key] = value
           }
-          _writeConfig(cfg)
-          return Result.ok({}, "配置已保存~")
-        } catch (e) {
-          return Result.error({}, `保存失败: ${e.message}`)
+          Config.set(patch)
+          return Result.ok({}, "配置已保存~ 检查间隔需重启 Yunzai 后生效")
+        } catch (error) {
+          return Result.error({}, `保存失败: ${error.message}`)
         }
-      },
-    },
+      }
+    }
   }
 }

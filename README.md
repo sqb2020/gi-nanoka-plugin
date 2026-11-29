@@ -1,157 +1,115 @@
-# gi-nanoka-cc 图鉴查询插件
+# gi-nanoka-plugin 图鉴更新推送
 
-基于 [Yunzai-Bot](https://github.com/Le-niao/Yunzai-Bot) 框架的 QQ 机器人插件，支持查询 [gi.nanoka.cc](https://gi.nanoka.cc) 网站上的角色、圣遗物、武器图鉴与版本更新记录。
+基于 [TRSS-Yunzai](https://github.com/TimeRainStarSky/Yunzai) 的插件：检测 [gi.nanoka.cc](https://gi.nanoka.cc) 的新角色 / 新圣遗物 / 新武器 / 测试服新版本（diff 更新）/ 正式服新版本，并推送到订阅的群聊与私聊。
+
+**核心功能零依赖**——直接读取 nanoka 的公开 CDN JSON，不需要 Python、Selenium，也没有任何 npm 依赖。更新推送附带**多张详情图**（深色主题，参考游戏 UI 风格）：每个新增角色一张完整卡（立绘、90 级面板、天赋 / 固有天赋 / 命之座全部展开）、每把新增武器一张（图标、面板、精炼 1~5 全部效果）、新增圣遗物合一张、版本改动明细一张。使用 Yunzai 自带的 puppeteer 渲染（框架既有能力；渲染不可用时自动退回文字要点，不影响推送）。改动文本做安全白名单清洗，游戏关键词色（金色技能名等）直接保留显示。
 
 ## 功能
 
+### 更新推送（定时，默认每 2 小时）
+
+| 事件 | 说明 |
+|------|------|
+| 新角色 / 新圣遗物 / 新武器 | 图鉴清单出现新条目：文字摘要 + **多张详情图**（每个角色 / 每把武器各一张，圣遗物合一张） |
+| 测试服新版本（diff 更新） | 数据版本号变化（如 `7.2.53 → 7.2.54`）时：文字摘要 + 改动明细图，列出**具体改动了什么**（改前 → 改后，按技能 / 命之座 / 精炼 / 套装效果等分区；纯结构 / 图片名变化自动过滤） |
+| 正式服新版本 | `gi.live` 版本号变化时提示 |
+
+- 推送前会校验 CDN 数据完整性（条目骤减视为站点发布中，本轮作废），避免误报。
+- 同一轮检查的多类更新**默认合并为一条消息**——官方 QQ 机器人（QQBot）的主动消息约**每群每月 4 条**，合并推送可以大幅省配额（可在设置中改为逐条发送）。
+- 推送失败的目标会保留在队列里，每轮检查、Bot 重连时自动补发；重试耗尽后放弃并记录。
+- Yunzai 停机期间错过的更新，启动后会补查一次补上。
+
 ### 图鉴查询
-- **#查看图鉴 \<名称\>** — 查询角色 / 圣遗物 / 武器（精1）截图
-  - 依次匹配：角色 → 圣遗物 → 武器，返回最先命中的结果
-- **#查询图鉴 \<关键字\>** — 模糊搜索全部图鉴，返回最贴近的 3 个结果
-  - 支持部分匹配、错字容忍等常见模糊查询法，例如 `#查询图鉴 翠绿`
-  - 拿到结果后可用 `#查看图鉴 <名称>` 查看对应截图
-- **#查看精N \<武器名\>** — 查询指定精炼等级的武器截图（N=1~5）
 
-### 版本更新
-- **#查看最新更新** — 发送最新版本更新的 diff 截图
+| 指令 | 说明 |
+|------|------|
+| `#查看图鉴 <名称>` | 渲染成**详情图**：角色（立绘、面板、天赋 / 命之座全展开）、武器（图标 + 精炼 1~5）、圣遗物（套装效果 + 部件）；渲染不可用时退回文字卡片 |
+| `#查询图鉴 <关键字>` | 模糊搜索全部图鉴，返回最贴近的 3 个结果（支持错字容忍） |
+| `#查看精N <武器名>` | 渲染武器详情图（精炼 1~5 全部效果） |
+| `#查看最新更新` | 最近一次测试服数据更新：摘要 + 改动明细图 |
+| `#测试服新内容` | 测试服相对正式服的新增条目 + 多张详情图 |
 
-### 自动更新
-- 每 2 小时自动检查页面上是否有新角色 / 新圣遗物 / 新武器 / 新版本
-- 检测到新版本（diff 更新）时自动调用截图脚本补充变更项，并发送更新通知
-  （含角色 / 武器 / 圣遗物的变更名单与查看指引）
-- 截图脚本 / 分类检查脚本发现并补充缺失截图时仅在后台记录日志，不再发送通知
+### 订阅与状态
+
+| 指令 | 权限 | 说明 |
+|------|------|------|
+| `#订阅图鉴更新` | 群主 / 管理员（可配） | 在群里发送订阅本群；主人私聊发送订阅私聊 |
+| `#取消订阅图鉴更新` | 同上 | 取消订阅 |
+| `#图鉴推送状态` | 所有人 | 数据版本、上次检查、订阅列表、待推送队列、最近推送记录 |
+| `#图鉴检查更新` | 主人 | 立刻检查一轮并回报结果 |
+| `#图鉴推送测试` | 主人 | 按真实推送格式试发一条「测试服新增内容」 |
+| `#图鉴群列表` | 主人 | 列出 Bot 所在的群及 ID |
 
 ## 安装
 
-### 1. 安装到 Yunzai-Bot 插件目录
-
 ```bash
-cd Yunzai-Bot/plugins
-cp -r /path/to/gi-nanoka-cc .
+cd TRSS-Yunzai/plugins
+git clone <本仓库> gi-nanoka-plugin
+# 或直接复制本目录到 plugins/gi-nanoka-plugin
+cd .. && pnpm i   # 无需安装任何新依赖，只是习惯性同步
 ```
 
-### 2. 安装 Python 依赖
+然后重启 Yunzai（新增插件目录不会热加载）。
 
-```bash
-cd gi-nanoka-cc/bin
-pip install selenium
-```
-
-### 3. 安装 Chrome 浏览器
-
-确保系统中安装了 Chrome 浏览器（用于 Selenium 截图）。
-
-- 从 https://www.google.com/chrome/ 下载安装
-
-### 4. 配置 ChromeDriver（可选，推荐）
-
-将下载的 `chromedriver.exe` 放到 `bin/node_modules/` 目录下，程序会自动优先使用：
-
-```bash
-mkdir gi-nanoka-cc/bin/node_modules
-# 将 chromedriver.exe 放入该目录
-```
-
-如果不提供 chromedriver，Selenium Manager 会自动下载匹配版本。
+> 从旧版（Selenium 截图版 gi-nanoka-cc）迁移：直接删除旧插件目录即可，新版不读取 `data/` 下的截图，首次启动会自动重建基线。
 
 ## 配置
 
-配置文件位于 `bin/config.json`：
+默认配置在 `config/default_config/push.yaml`，推荐用以下两种方式修改：
 
-```json
-{
-  "chrome": {
-    "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
-  },
-  "screenshot": {
-    "language": "zh",
-    "device_scale_factor": 2
-  },
-  "python": {
-    "path": "python"
-  },
-  "admin": {
-    "qq": 10001
-  },
-  "notify": {
-    "friends": [10002, 10003],
-    "groups": [100000001, 100000002]
-  }
-}
+1. **指令订阅**：直接在目标群里发 `#订阅图鉴更新`（最省事）；
+2. **锅巴面板**：安装 guoba-plugin 后可视化配置（群选择、推送开关、检查间隔、过滤与重试等）。
+
+也可以手动编辑 `config/config/push.yaml`（首次修改时从默认配置复制），主要项：
+
+```yaml
+checkInterval: 120      # 检查间隔（分钟），可选 5/10/12/15/20/30/60/120/.../1440
+language: zh            # 推送语言 zh / en
+groups: []              # 推送群聊（订阅指令会自动写入）
+friends: []             # 额外私聊推送
+notify:
+  newCharacter: true    # 新角色
+  newWeapon: true       # 新武器
+  newArtifact: true     # 新圣遗物
+  versionDiff: true     # 测试服新版本（diff 更新）
+  liveVersion: true     # 正式服新版本
+  withImage: true       # 附带官网图标
+  merge: true           # 合并为一条消息（省 QQBot 主动消息配额，强烈建议开启）
+maxListed: 10           # 「有调整」每类最多列出多少条
+maxRetry: 3             # 推送失败重试轮数，0 表示失败即放弃
 ```
 
-| 字段 | 说明 |
-|------|------|
-| `chrome.path` | Chrome 浏览器可执行文件路径，留空则使用系统默认 |
-| `screenshot.language` | 截图语言：`zh`（中文）或 `en`（英文） |
-| `screenshot.device_scale_factor` | 截图 DPR（2 为高清，1 为标准） |
-| `python.path` | Python 解释器路径，默认 `python` |
-| `admin.qq` | 管理员 QQ，更新通知会私聊该账号（向后兼容字段） |
-| `notify.friends` | 额外接收更新通知私聊的 QQ 号数组（除 `admin.qq` 之外） |
-| `notify.groups` | 接收更新通知的群聊号数组 |
+> 修改 `checkInterval` 后需重启 Yunzai 生效（定时任务在启动时注册）。
 
-> 更新通知会同时发送给：`admin.qq` + `notify.friends` 中的全部私聊，以及 `notify.groups` 中的全部群聊。`notify.friends` / `notify.groups` 留空数组 `[]` 表示不额外推送。
+## 官方 QQ 机器人（QQBot）注意
 
-## 使用
+QQ 开放平台对**主动消息**有严格配额（每个群每月约 4 条），因此：
 
-### 全量截图
-
-```bash
-cd gi-nanoka-cc/bin
-
-# 角色截图
-python screenshot_character.py
-
-# 圣遗物截图
-python screenshot_artifact.py
-
-# 武器截图（含精炼 1~5）
-python screenshot_weapon.py
-
-# 版本更新对比图
-python screenshot_diff.py
-```
-
-### 启动机器人插件
-
-在 Yunzai-Bot 中使用：
-
-```
-#查看图鉴 七七
-#查询图鉴 翠绿
-#查看精5 和璞鸢
-#查看最新更新
-```
+- 保持 `notify.merge: true`，一轮更新只发一条；
+- 更新频率本身很低（测试服数据一般 3~7 天才更新一次），正常使用不会触顶；
+- 若某群推送失败（配额用尽），插件会按 `maxRetry` 重试后放弃，不影响其他群。
 
 ## 目录结构
 
 ```
-Yunzai-Bot/plugins/gi-nanoka-cc/
-├── index.js                    # 插件入口
-├── README.md
+gi-nanoka-plugin/
+├── index.js                     # 插件入口
+├── guoba.support.js             # 锅巴面板
 ├── apps/
-│   ├── nanoka-query.js         # 消息处理（图鉴查询 + 更新查询）
-│   └── nanoka-cc-updater.js    # 自动更新检查器（2h 定时）
-├── bin/
-│   ├── config.json             # 外部配置文件
-│   ├── selenium_helper.py      # Selenium 辅助模块
-│   ├── screenshot_weapon.py    # 武器截图脚本
-│   ├── screenshot_character.py # 角色截图脚本
-│   ├── screenshot_artifact.py  # 圣遗物截图脚本
-│   └── screenshot_diff.py      # 版本更新 diff 截图脚本
-└── data/
-    ├── diff/                   # 版本更新截图
-    ├── character/              # 角色图鉴
-    ├── artifact/               # 圣遗物图鉴
-    ├── weapon/                 # 武器图鉴（含精炼等级）
-    └── no-slider.json          # 无精炼滑块的武器列表
+│   ├── nanoka-updater.js        # 订阅管理 + 定时检查 + 状态指令
+│   └── nanoka-query.js          # 图鉴查询指令
+├── components/
+│   ├── NanokaApi.js             # CDN 客户端（manifest / 清单 / diff / 详情 / 图标）
+│   ├── Detector.js              # 更新检测（新增比对 + 版本串联 + 完整性校验）
+│   ├── Notifier.js              # 推送队列与发送
+│   ├── Diff.js                  # 版本比较与摘要渲染
+│   ├── Text.js                  # 标签表 / 富文本清洗 / markdown 安全
+│   ├── Config.js / State.js / Storage.js
+└── config/default_config/push.yaml
 ```
 
-## 注意事项
+运行时数据：`data/state.json`（基线与推送队列，可随时删除重建，代价是重新建一次基线）。
 
-- 首次运行截图脚本时需要等待浏览器加载，耗时较长
-- 武器截图需要页面包含精炼滑块，脚本会自动处理滑块交互
-- 网络环境较差时截图脚本会超时，可适当增加超时时间
-- 截图存放于 `data/` 目录，机器人直接读取本地图片发送
+## 一切资料来源于 gi.nanoka.cc，数据版权声明：同 nanoka 网站
 
-## 一切资料来源于gi.nanoka.cc，数据版权声明：同nanoka网站
+本插件仅做数据的定时抓取与格式化推送，请在 nanoka 网站允许的范围内使用。
