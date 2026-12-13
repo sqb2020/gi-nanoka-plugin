@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-cn">
+<head>
+<meta charset="utf-8">
+<style>
+  {{@ fontCss}}
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 900px;
+    font-family: "HYWh", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif;
+    background: #12141c;
+    color: #d6dae3;
+    font-size: 13.5px;
+  }
+  #container { padding: 14px 14px 16px; }
+
+  /* 顶部横幅 */
+  .banner {
+    display: flex; align-items: center; justify-content: space-between;
+    background: linear-gradient(135deg, #5b6ee1 0%, #8f6fe8 100%);
+    border-radius: 14px; padding: 13px 20px; color: #fff;
+  }
+  .banner-title { font-size: 20px; font-weight: 800; letter-spacing: 1px; }
+  .banner-sub { margin-top: 5px; font-size: 12.5px; opacity: .92; }
+  .banner-page {
+    flex: none; font-size: 12px; padding: 4px 10px; border-radius: 20px;
+    background: rgba(0, 0, 0, .22);
+  }
+
+  /* 总览 */
+  .group { margin-top: 12px; }
+  .group-title {
+    font-size: 14px; font-weight: 700; color: #eef1f7;
+    padding: 6px 2px 8px; border-bottom: 1px solid #262b3c;
+  }
+  .group-title .count {
+    font-size: 11.5px; color: #9aa1b2; margin-left: 6px;
+    background: #232838; border-radius: 10px; padding: 1px 8px;
+  }
+  .ov-row {
+    display: flex; align-items: center; gap: 9px;
+    padding: 7px 4px; border-bottom: 1px dashed #20242f;
+  }
+  .ov-icon {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: #262b3c; object-fit: cover; flex: none;
+  }
+  .ov-name { font-size: 14px; font-weight: 700; color: #f2f4f8; flex: none; }
+  .ov-stars { color: #f5c75a; font-size: 11.5px; letter-spacing: .5px; flex: none; }
+  .ov-brief { margin-left: auto; font-size: 12px; color: #9aa1b2; text-align: right; }
+  .chip {
+    flex: none; font-size: 11px; line-height: 1; padding: 3px 7px;
+    border-radius: 5px; color: #fff;
+  }
+  .chip.added { background: #2f8f63; }
+  .chip.removed { background: #a04b4b; }
+  .chip.changed { background: #5560b8; }
+
+  /* 条目卡 */
+  .item { margin-top: 12px; background: #1a1e2b; border-radius: 12px; padding: 12px 14px 14px; }
+  .item-head { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid #272c3d; }
+  .item-icon {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: #262b3c; object-fit: cover; flex: none;
+  }
+  .item-name { font-size: 16.5px; font-weight: 800; color: #f3f5fa; }
+  .item-stars { color: #f5c75a; font-size: 12px; letter-spacing: 1px; margin-left: 4px; }
+  .item-count { margin-left: auto; font-size: 12px; color: #9aa1b2; }
+
+  /* 两栏表头 */
+  .col-head { display: flex; gap: 10px; margin: 10px 0 2px; }
+  .col-h {
+    flex: 1; font-size: 12px; font-weight: 700; letter-spacing: .5px;
+    padding: 5px 10px; border-radius: 7px;
+  }
+  .col-h.old { color: #f0a9a9; background: rgba(224, 96, 96, .12); border-left: 3px solid #d36060; }
+  .col-h.new { color: #96e2b8; background: rgba(76, 190, 130, .12); border-left: 3px solid #4cbe82; }
+
+  .section { margin-top: 12px; }
+  .section-title {
+    display: inline-block; font-size: 12.5px; font-weight: 700; color: #cfd5e4;
+    background: #262c3e; border-radius: 6px; padding: 3px 10px; margin-bottom: 6px;
+  }
+  .block { margin-top: 6px; }
+  .block-title {
+    font-size: 13.5px; font-weight: 700; color: #e9edf6;
+    padding: 5px 2px 3px;
+  }
+  .block-title .branch {
+    font-size: 11px; color: #a5adc0; background: #262c3e;
+    border-radius: 4px; padding: 1px 6px; margin-right: 6px;
+  }
+  .block-title .block-note { font-size: 11.5px; font-weight: 400; color: #8f97aa; margin-left: 8px; }
+
+  .row { margin-top: 6px; }
+  .row-label { font-size: 12px; color: #9ba3b6; padding: 2px 2px 4px; }
+  .row-label .row-note {
+    font-size: 11px; color: #7f879a; margin-left: 6px;
+    background: #232838; border-radius: 4px; padding: 1px 6px;
+  }
+  .cols { display: flex; gap: 10px; }
+  .cell {
+    flex: 1; min-width: 0; font-size: 13px; line-height: 1.7;
+    padding: 8px 10px; border-radius: 8px; word-break: break-word;
+    white-space: normal;
+  }
+  .cell.old { background: rgba(120, 60, 60, .16); }
+  .cell.new { background: rgba(60, 120, 90, .16); }
+  .cell:empty::after { content: "（无）"; color: #5f6678; font-size: 12px; }
+
+  .cell .del, .cell del {
+    color: #ff9e9e; background: rgba(224, 84, 84, .22);
+    text-decoration: line-through; text-decoration-color: #ff9e9e88;
+    border-radius: 3px;
+  }
+  .cell .ins, .cell ins {
+    color: #8fe8b4; background: rgba(76, 190, 130, .22);
+    text-decoration: none; border-radius: 3px;
+  }
+  .cell .del span, .cell .ins span { color: inherit; }
+
+  .hidden-note {
+    margin-top: 10px; font-size: 12px; color: #8f97aa;
+    background: rgba(0, 0, 0, .2); border-radius: 8px; padding: 7px 10px;
+  }
+  .overflow { margin-top: 10px; font-size: 12px; color: #8f97aa; text-align: center; }
+  .footer { margin-top: 14px; font-size: 11.5px; color: #666d7e; text-align: center; }
+  .footer .page-no { color: #8f97aa; }
+</style>
+</head>
+<body>
+<div id="container">
+  <div class="banner">
+    <div>
+      <div class="banner-title">{{page.title}}</div>
+      <div class="banner-sub">{{page.subtitle}}</div>
+    </div>
+    <div class="banner-page">{{page.index}} / {{page.totalPages}}</div>
+  </div>
+
+  {{if page.kind === "overview"}}
+  {{each page.rows group}}
+  <div class="group">
+    <div class="group-title">{{group.entityLabel}}<span class="count">{{group.items.length}}</span></div>
+    {{each group.items item}}
+    <div class="ov-row">
+      {{if item.icon}}<img class="ov-icon" src="{{item.icon}}" onerror="this.style.display='none'">{{/if}}
+      <span class="ov-name">{{item.name}}</span>
+      <span class="ov-stars">{{item.stars}}</span>
+      <span class="chip {{item.status}}">{{item.statusLabel}}</span>
+      <span class="ov-brief">{{item.brief}}</span>
+    </div>
+    {{/each}}
+  </div>
+  {{/each}}
+  {{/if}}
+
+  {{each page.items item}}
+  <div class="item">
+    <div class="item-head">
+      {{if item.icon}}<img class="item-icon" src="{{item.icon}}" onerror="this.style.display='none'">{{/if}}
+      <div>
+        <span class="item-name">{{item.name}}</span><span class="item-stars">{{item.stars}}</span>
+      </div>
+      <span class="chip {{item.status}}">{{item.statusLabel}}</span>
+      <span class="item-count">{{item.countText}}</span>
+    </div>
+
+    <div class="col-head">
+      <div class="col-h old">{{labels.old}}</div>
+      <div class="col-h new">{{labels.new}}</div>
+    </div>
+
+    {{each item.sections section}}
+    <div class="section">
+      <div class="section-title">{{section.label}}</div>
+      {{each section.blocks bk}}
+      <div class="block">
+        {{if bk.title || bk.note || bk.branch}}
+        <div class="block-title">
+          {{if bk.branch}}<span class="branch">{{bk.branch}}</span>{{/if}}{{bk.title}}{{if bk.note}}<span class="block-note">{{bk.note}}</span>{{/if}}
+        </div>
+        {{/if}}
+        {{each bk.rows row}}
+        <div class="row">
+          <div class="row-label">{{row.label}}{{if row.note}}<span class="row-note">{{row.note}}</span>{{/if}}</div>
+          <div class="cols">
+            <div class="cell old">{{@ row.before}}</div>
+            <div class="cell new">{{@ row.after}}</div>
+          </div>
+        </div>
+        {{/each}}
+      </div>
+      {{/each}}
+    </div>
+    {{/each}}
+
+    {{if item.hiddenText}}<div class="hidden-note">{{item.hiddenText}}</div>{{/if}}
+  </div>
+  {{/each}}
+
+  {{if page.overflow}}<div class="overflow">{{page.overflow}}</div>{{/if}}
+
+  <div class="footer">{{page.index}} / {{page.totalPages}} · {{labels.footer}}</div>
+</div>
+</body>
+</html>

@@ -38,7 +38,11 @@ const FALLBACK = {
   notifyCharacterVariants: false,
   notifyBeyondWeapon: false,
   diffIgnoreSections: [],
-  maxListed: 10,
+  diffSkipQuotes: true,
+  diffSkipStories: true,
+  diffMaxPages: 0,
+  diffPageHeight: 3400,
+  maxListed: 50,
   subscribePermission: "admin",
   startupCheck: true,
   maxRetry: 3,
@@ -122,7 +126,11 @@ function normalize(cfg) {
   out.diffIgnoreSections = Array.isArray(out.diffIgnoreSections)
     ? out.diffIgnoreSections.filter(item => typeof item === "string" && item)
     : []
-  out.maxListed = Math.round(clampNumber(out.maxListed, 3, 50, 10))
+  out.maxListed = Math.round(clampNumber(out.maxListed, 3, 50, 50))
+  out.diffSkipQuotes = out.diffSkipQuotes !== false
+  out.diffSkipStories = out.diffSkipStories !== false
+  out.diffMaxPages = Math.round(clampNumber(out.diffMaxPages, 0, 40, 0))
+  out.diffPageHeight = Math.round(clampNumber(out.diffPageHeight, 2000, 8000, 3400))
   out.subscribePermission = PERMISSIONS.includes(out.subscribePermission) ? out.subscribePermission : "admin"
   out.startupCheck = out.startupCheck !== false
   out.maxRetry = Math.round(clampNumber(out.maxRetry, 0, 10, 3))

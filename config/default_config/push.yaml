@@ -33,8 +33,17 @@ notifyBeyondWeapon: false
 # 「有调整」一节中忽略的分区（填 CDN 的分区名），例如觉得规则术语太吵可加 linkedTerms
 diffIgnoreSections: []
 
-# 「有调整」每类最多列出多少个条目，其余折叠成「另有 N 项」
-maxListed: 10
+# 版本对比图里是否隐藏语音 / 故事（这两类改动量最大，通常与战斗数据无关）
+diffSkipQuotes: true
+diffSkipStories: true
+
+# 版本对比最多出几页图（0 = 不限制，按内容自动分页；单页高度见 diffPageHeight）
+diffMaxPages: 0
+# 每页对比图的高度上限（像素），超出就换下一页；单个条目本身超高时独占一页
+diffPageHeight: 3400
+
+# 文字摘要里「有调整」每类最多列出多少个条目，其余折叠成「另有 N 项」
+maxListed: 50
 
 # 允许在群里订阅的权限：master（仅主人）/ owner（群主）/ admin（群主或管理员）/ all（所有人）
 subscribePermission: admin

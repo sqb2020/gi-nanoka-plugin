@@ -10,6 +10,7 @@
  * 描述文本走 richHtml（安全白名单，保留游戏关键词色），渲染模板用 {{@}} 输出；
  * renderDetailText 是渲染不可用时的纯文字兜底（cleanRich + 截断）。
  */
+import { renderComparisonText } from "./Compare.js"
 import { ENTITIES, getDetail } from "./NanokaApi.js"
 import { isPlainObject } from "./Storage.js"
 import {
@@ -424,13 +425,28 @@ export function buildChanges(diffs, lang = "zh", {
  * @param title 自定义标题（不传则用「测试服详情 from → to」）
  * @returns null（无任何内容）| { title, ... }
  */
-export function buildDetailModel({ newDetails, changes, from, to, lang = "zh", title = "" }) {
+export function buildDetailModel({ newDetails, changes, diff, from, to, lang = "zh", title = "" }) {
   const text = T[lang]
   const hasNew = newDetails?.fetched
   const hasChanged = (changes?.items?.length || 0) > 0
-  if (!hasNew && !hasChanged) return null
+  // 版本对比（旧 / 新两栏）由 Compare.js 生成，pages 里是可直接渲染的分页数据
+  const hasDiff = Boolean(diff && Array.isArray(diff.pages) && diff.pages.length > 0)
+  if (!hasNew && !hasChanged && !hasDiff) return null
+  // 只保留渲染需要的字段：items 已在 pages 里，重复落盘会让推送队列翻倍
+  const diffData = hasDiff ? {
+    from: diff.from,
+    to: diff.to,
+    generatedAt: diff.generatedAt,
+    total: diff.total,
+    addedCount: diff.addedCount,
+    changedCount: diff.changedCount,
+    labels: diff.labels,
+    pages: diff.pages
+  } : null
   return {
     lang,
+    diff: diffData,
+    hasDiff,
     title: title || text.detailTitle(from, to),
     generatedAt: formatTime(Date.now()),
     characters: newDetails?.characters || [],
@@ -468,12 +484,16 @@ export function buildDetailModel({ newDetails, changes, from, to, lang = "zh", t
 }
 
 /** 文字兜底：把详情压进一条有长度上限的消息（渲染不可用时用）。改动明细优先于新增详情。 */
-export function renderDetailText({ newDetails, changes, lang = "zh" }) {
+export function renderDetailText({ newDetails, changes, comparison, lang = "zh" }) {
   const text = T[lang]
   const lines = []
   const zh = lang !== "en"
 
-  if (changes?.items?.length > 0) {
+  // 有版本对比数据时先用它：条目清单 + 改动规模（比逐条「旧 → 新」更完整）
+  const diffText = comparison ? renderComparisonText(comparison, { lang }) : ""
+  if (diffText) lines.push(diffText)
+
+  if (changes?.items?.length > 0 && !diffText) {
     lines.push(`${text.changedTitle}：`)
     for (const item of changes.items) {
       const head = `${entityLabelPlural(item.entity, lang)}·${item.name}`

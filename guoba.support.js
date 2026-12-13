@@ -25,7 +25,7 @@ export function supportGuoba() {
       title: "nanoka 图鉴更新推送",
       isV3: true,
       isV2: false,
-      version: "5.0.0",
+      version: "5.1.0",
       author: "sqb_whu",
       authorLink: "https://gitee.com/sqb_whu",
       link: "https://gitee.com/sqb_whu/gi-nanoka-plugin",
@@ -108,10 +108,19 @@ export function supportGuoba() {
           "旅行者的各元素形态、奇偶等（ID 形如 10000005-2）默认不单独推送"
         ),
         switchField("notifyBeyondWeapon", "真化 / 超越武器也算新武器", "ID 以 3 开头的武器默认不单独推送"),
+        switchField("diffSkipQuotes", "对比图隐藏语音", "语音台词改动量大，默认只在条目清单里计数"),
+        switchField("diffSkipStories", "对比图隐藏故事", "角色故事文本改动量大，默认隐藏"),
+        {
+          field: "diffMaxPages",
+          label: "对比图最多页数",
+          bottomHelpMessage: "0 表示不限制，按内容自动分页（每页高度由 diffPageHeight 控制）",
+          component: "InputNumber",
+          componentProps: { min: 0, max: 40, step: 1 }
+        },
         {
           field: "maxListed",
           label: "「有调整」每类最多列出",
-          bottomHelpMessage: "超出部分折叠成「另有 N 项」",
+          bottomHelpMessage: "文字摘要里的条目上限，超出部分折叠成「另有 N 项」",
           component: "InputNumber",
           componentProps: { min: 3, max: 50, step: 1 }
         },

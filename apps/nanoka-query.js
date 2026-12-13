@@ -8,6 +8,7 @@
  */
 import Config from "../components/Config.js"
 import { buildBetaNew } from "../components/Detector.js"
+import { buildDiffForConfig } from "../components/Compare.js"
 import { mergeDiffs, renderNewItems, renderSummary } from "../components/Diff.js"
 import { buildChanges, buildDetailModel, buildNewDetails, renderDetailText } from "../components/Detail.js"
 import { ENTITIES, getCategory, getDetail, getDiff, getGi, getManifest, getIcon, pageUrl } from "../components/NanokaApi.js"
@@ -517,14 +518,16 @@ export class NanokaQuery extends plugin {
             .map(item => ({ id: item.id, item: data[item.id] }))
         }
         const newDetails = await buildNewDetails(newItems, cfg.language, gi.latest)
+        const comparison = await buildDiffForConfig([diff], cfg)
         detail = buildDetailModel({
           newDetails,
           changes,
+          diff: comparison,
           from: diff.fromVersion,
           to: diff.toVersion,
           lang: cfg.language
         })
-        if (detail) detailText = renderDetailText({ newDetails, changes, lang: cfg.language })
+        if (detail) detailText = renderDetailText({ newDetails, changes, comparison, lang: cfg.language })
       } catch (error) {
         logger.warn(`[nanoka-query] 构建更新详情失败，仅发摘要：${error.message}`)
       }

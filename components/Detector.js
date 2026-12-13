@@ -22,6 +22,7 @@ import {
   renderNewItemsBlock,
   renderSummary
 } from "./Diff.js"
+import { buildDiffForConfig } from "./Compare.js"
 import { buildChanges, buildDetailModel, buildNewDetails, renderDetailText } from "./Detail.js"
 import { ENTITIES, getCategory, getDiff, getGi, getManifest } from "./NanokaApi.js"
 import { enqueue, flushQueue } from "./Notifier.js"
@@ -220,14 +221,17 @@ export function runCheck({ force = false, reason = "定时" } = {}) {
         try {
           const newDetails = await buildNewDetails(notifyItems, lang, latest)
           const changes = buildChanges(version.diffs, lang, { ignoreSections: cfg.diffIgnoreSections })
+          // 旧版本 / 新版本 两栏对比：把 diff 里每一条改动都摆出来
+          const comparison = await buildDiffForConfig(version.diffs, cfg)
           detail = buildDetailModel({
             newDetails,
             changes,
+            diff: comparison,
             from: version.summary?.from || state.latest,
             to: version.summary?.to || latest,
             lang
           })
-          if (detail) detailText = renderDetailText({ newDetails, changes, lang })
+          if (detail) detailText = renderDetailText({ newDetails, changes, comparison, lang })
         } catch (error) {
           logger.warn(`[nanoka] 构建详情失败，仅推送摘要：${error.message}`)
         }

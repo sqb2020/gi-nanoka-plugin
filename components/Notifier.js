@@ -100,7 +100,8 @@ const pickLabels = detail => {
  * 渲染全部详情图：
  *   · 每个新增角色一张图（天赋 / 固有天赋 / 命之座完整展开）
  *   · 每把新增武器一张图（含精炼 1~5 全部效果）
- *   · 新增圣遗物合一张图、版本调整明细一张图
+ *   · 新增圣遗物合一张图
+ *   · 版本对比按内容分页，每页一张图（旧版本 | 新版本 两栏）
  * 框架没有渲染器 / Chrome 时返回 []（调用方退回文字），不抛错。
  */
 export async function renderDetailImages(detail) {
@@ -123,6 +124,10 @@ export async function renderDetailImages(detail) {
     for (const w of detail.weapons || []) await shotWithTimeout("weapon", { w }, `w${w.id}`)
     if ((detail.artifacts || []).length > 0) {
       await shotWithTimeout("artifacts", { artifacts: detail.artifacts, sectionTitle: detail.newTitleArtifact, generatedAt: detail.generatedAt }, "artifacts")
+    }
+    // 版本对比：每页一张图（旧版本 / 新版本 两栏），页数由内容高度决定
+    for (const page of detail.diff?.pages || []) {
+      await shotWithTimeout("diff", { page, labels: detail.diff.labels }, "d" + page.index)
     }
     if ((detail.changed || []).length > 0) {
       await shotWithTimeout("changes", {
