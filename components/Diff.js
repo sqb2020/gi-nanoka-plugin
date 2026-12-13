@@ -38,6 +38,7 @@ const T = {
     details: url => `详情：${url}`,
     more: count => `…另有 ${count} 项`,
     hiddenBrief: "（仅语音 / 故事）",
+    changedTitleWith: (total, added, changed) => `📝 版本调整（共 ${total} 项：新增 ${added} · 调整 ${changed}）`,
     fallbackNote: "（站点暂未提供对比清单，以上为按图鉴数据比对的结果）"
   },
   en: {
@@ -55,6 +56,7 @@ const T = {
     details: url => `Details: ${url}`,
     more: count => `…and ${count} more`,
     hiddenBrief: " (voice / stories only)",
+    changedTitleWith: (total, added, changed) => `📝 Changes (${total} entries: ${added} added · ${changed} changed)`,
     fallbackNote: "(No site changelog yet; the above is compared from list data)"
   }
 }
@@ -327,6 +329,95 @@ export function renderLiveBlock(from, to, lang) {
 }
 
 /**
+ * 「有调整」清单：有对比数据时按对比口径（与对比图一致），否则退回 diff 计数
+ * @returns { lines, count }
+ */
+function buildChangedLines(comparison, summary, lang, maxListed) {
+  const text = T[lang]
+  const lines = []
+  let count = 0
+  if (comparison && Array.isArray(comparison.items)) {
+    for (const entity of ENTITIES) {
+      const items = comparison.items.filter(item => item.entity === entity && item.status !== "added")
+      if (items.length === 0) continue
+      count += items.length
+      // 同名条目（旅行者 / 奇偶各形态）合并成「名字×N（括注）」
+      const merged = new Map()
+      for (const item of items) {
+        const label = item.changeCount > 0 ? text.brief(item.brief) : text.hiddenBrief
+        const key = item.name + "|" + label
+        const hit = merged.get(key)
+        if (hit) hit.count++
+        else merged.set(key, { name: item.name, label, count: 1 })
+      }
+      const listed = [...merged.values()].slice(0, maxListed).map(one =>
+        `${mdSafe(one.name)}${one.count > 1 ? `×${one.count}` : ""}${one.label}`
+      )
+      if (merged.size > maxListed) listed.push(text.more(merged.size - maxListed))
+      lines.push(`${entityLabelPlural(entity, lang)}${text.colon}${listed.join(text.sep)}`)
+    }
+    return { lines, count }
+  }
+  for (const entity of ENTITIES) {
+    const group = summary?.groups?.[entity]
+    const items = [...(group?.changed || []), ...(group?.removed || [])]
+    if (items.length === 0) continue
+    count += items.length
+    lines.push(`${entityLabelPlural(entity, lang)}${text.colon}${renderChangedList(items, lang, maxListed)}`)
+  }
+  return { lines, count }
+}
+
+/**
+ * 只渲染「版本调整」这一条消息（分类发送时用）：页头 + 有调整清单 + 详情链接
+ */
+export function renderChangedSummary({ summary, comparison, from, to, isBeta, lang = "zh", maxListed = 10, fallback = false }) {
+  const text = T[lang]
+  const fromVersion = summary?.from || from
+  const toVersion = summary?.to || to
+  const title = text.versionTitle(isBeta ? (lang === "en" ? "Beta" : "测试服") : (lang === "en" ? "Live" : "正式服"))
+  const lines = [title, text.versionLine(fromVersion, toVersion)]
+  if (summary?.generatedAt) lines.push(text.updatedLine(formatTime(summary.generatedAt)))
+  const { lines: changedLines, count } = buildChangedLines(comparison, summary, lang, maxListed)
+  const total = comparison?.total || 0
+  const addedCount = comparison?.addedCount || 0
+  const changedCount = comparison?.changedCount || count
+  if (comparison) {
+    lines.push("", text.changedTitleWith(total, addedCount, changedCount))
+    lines.push(...changedLines)
+  } else if (changedLines.length > 0) {
+    lines.push("", text.changedTitle, ...changedLines)
+  } else {
+    lines.push("", text.noChange)
+  }
+  lines.push("", text.details(diffPageUrl(fromVersion, toVersion)))
+  const block = {
+    title: `${title} ${fromVersion} → ${toVersion}`,
+    lines,
+    icons: [],
+    addedCount,
+    changedCount
+  }
+  if (fallback) block.lines.splice(2, 0, text.fallbackNote)
+  return block
+}
+
+/**
+ * 只渲染「新增角色 / 新增武器 / 新增圣遗物」这一条消息（分类发送时用）
+ */
+export function renderAddedMessage(entity, entries, lang = "zh") {
+  const text = T[lang]
+  const lines = [text.addedTitle(entity)]
+  const icons = []
+  for (const entry of Array.isArray(entries) ? entries : []) {
+    lines.push(renderItemLine(entity, entry.item, lang, entry.id))
+    const icon = String(entry.item?.icon || "")
+    if (icon && icons.length < MAX_ICONS) icons.push(icon)
+  }
+  return { title: text.addedTitle(entity), lines, icons, addedCount: lines.length - 1, changedCount: 0 }
+}
+
+/**
  * 渲染一次数据版本更新的完整摘要
  * @param summary   mergeDiffs 的输出；为 null 表示连退路都没拿到
  * @param newItems  本地快照判定的新增条目 { [entity]: [{ id, item }] }，有则作为「新增」小节
@@ -357,29 +448,7 @@ export function renderSummary({ summary, from, to, isBeta, newItems, lang = "zh"
   lines.push(...added.lines)
 
   // 有调整：变更 + 移除
-  const changedLines = []
-  let changedCount = 0
-  if (comparison && Array.isArray(comparison.items)) {
-    // 有对比数据时按对比口径列条目（与对比图一致），不再用原始 diff 计数
-    for (const entity of ENTITIES) {
-      const items = comparison.items.filter(item => item.entity === entity && item.status !== "added")
-      if (items.length === 0) continue
-      changedCount += items.length
-      const listed = items.slice(0, maxListed).map(item =>
-        item.changeCount > 0 ? `${mdSafe(item.name)}${T[lang].brief(item.brief)}` : `${mdSafe(item.name)}${T[lang].hiddenBrief}`
-      )
-      if (items.length > maxListed) listed.push(T[lang].more(items.length - maxListed))
-      changedLines.push(`${entityLabelPlural(entity, lang)}${T[lang].colon}${listed.join(T[lang].sep)}`)
-    }
-  } else {
-    for (const entity of ENTITIES) {
-      const group = summary?.groups?.[entity]
-      const items = [...(group?.changed || []), ...(group?.removed || [])]
-      if (items.length === 0) continue
-      changedCount += items.length
-      changedLines.push(`${entityLabelPlural(entity, lang)}${T[lang].colon}${renderChangedList(items, lang, maxListed)}`)
-    }
-  }
+  const { lines: changedLines, count: changedCount } = buildChangedLines(comparison, summary, lang, maxListed)
   if (changedLines.length > 0) {
     lines.push("", text.changedTitle, ...changedLines)
   } else if (added.count === 0) {

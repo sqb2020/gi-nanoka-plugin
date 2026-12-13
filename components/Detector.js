@@ -18,6 +18,8 @@ import {
   chainVersions,
   diffCategoryMaps,
   mergeDiffs,
+  renderAddedMessage,
+  renderChangedSummary,
   renderLiveBlock,
   renderNewItemsBlock,
   renderSummary
@@ -126,6 +128,66 @@ async function buildVersionSummary(from, to, available, lang, cfg) {
 }
 
 // ============================================================
+// 分类消息：新增角色 / 新增武器 / 新增圣遗物 / 版本调整
+// ============================================================
+
+async function buildSplitContents({ cfg, lang, latest, live, version, notifyItems }) {
+  const contents = []
+  const comparison = version.comparison
+  const from = version.summary?.from || ""
+  const to = version.summary?.to || latest
+
+  let newDetails = null
+  try {
+    newDetails = await buildNewDetails(notifyItems, lang, latest)
+  } catch (error) {
+    logger.warn(`[nanoka] 构建新增详情失败，仅发文字：${error.message}`)
+  }
+
+  const groups = [
+    { entity: "character", cards: newDetails?.characters || [] },
+    { entity: "weapon", cards: newDetails?.weapons || [] },
+    { entity: "artifact", cards: newDetails?.artifacts || [] }
+  ]
+  for (const group of groups) {
+    const entries = notifyItems[group.entity] || []
+    if (entries.length === 0) continue
+    const block = renderAddedMessage(group.entity, entries, lang)
+    const detail = buildDetailModel({
+      newDetails: {
+        fetched: group.cards.length > 0,
+        characters: group.entity === "character" ? group.cards : [],
+        weapons: group.entity === "weapon" ? group.cards : [],
+        artifacts: group.entity === "artifact" ? group.cards : []
+      },
+      changes: null,
+      diff: null,
+      from,
+      to,
+      lang
+    })
+    contents.push({ text: block.lines.join("\n"), icons: block.icons, detail, detailText: "" })
+  }
+
+  if (comparison) {
+    const summaryBlock = renderChangedSummary({
+      summary: version.summary,
+      comparison,
+      from,
+      to,
+      isBeta: latest !== live,
+      lang,
+      maxListed: cfg.maxListed,
+      fallback: version.fallback
+    })
+    const detail = buildDetailModel({ newDetails: { fetched: false }, changes: null, diff: comparison, from, to, lang })
+    const detailText = renderDetailText({ newDetails: { fetched: false }, changes: null, comparison, lang })
+    contents.push({ text: summaryBlock.lines.join("\n"), icons: [], detail, detailText })
+  }
+  return contents
+}
+
+// ============================================================
 // 一轮检查
 // ============================================================
 
@@ -217,43 +279,53 @@ export function runCheck({ force = false, reason = "定时" } = {}) {
 
     let contents = []
     if (blocks.length > 0) {
-      // 版本推送附带详情（新增角色/武器/圣遗物的天赋命座精炼 + diff 的具体改动）；
-      // 详情构建失败不影响文字推送，渲染失败时发送端还有 detailText 兜底
-      let detail = null
-      let detailText = ""
-      if (latestChanged && cfg.notify.versionDiff) {
-        try {
-          const newDetails = await buildNewDetails(notifyItems, lang, latest)
-          const changes = buildChanges(version.diffs, lang, { ignoreSections: cfg.diffIgnoreSections })
-          // 旧版本 / 新版本 两栏对比：buildVersionSummary 里已构建好，直接复用
-          const comparison = version.comparison
-          detail = buildDetailModel({
-            newDetails,
-            changes,
-            diff: comparison,
-            from: version.summary?.from || state.latest,
-            to: version.summary?.to || latest,
-            lang
-          })
-          if (detail) detailText = renderDetailText({ newDetails, changes, comparison, lang })
-        } catch (error) {
-          logger.warn(`[nanoka] 构建详情失败，仅推送摘要：${error.message}`)
+      // 分类推送：新增角色 / 新增武器 / 新增圣遗物 / 版本调整 各自一条消息
+      const useSplit = cfg.splitByCategory !== false && latestChanged && cfg.notify.versionDiff && Boolean(version?.comparison)
+      if (useSplit) {
+        contents = await buildSplitContents({ cfg, lang, latest, live, version, notifyItems })
+        if (liveChanged && cfg.notify.liveVersion) {
+          const liveBlock = renderLiveBlock(state.live, live, lang)
+          contents.push({ text: liveBlock.lines.join("\n"), icons: [], detail: null, detailText: "" })
         }
-      }
-
-      // 详情挂在合并块上；拆分发送时挂在第一块（版本摘要）
-      const withDetail = (content, include = true) =>
-        (include && (detail || detailText) ? { ...content, detail, detailText } : content)
-      if (cfg.notify.merge) {
-        contents = [withDetail({
-          text: blocks.map(block => block.lines.join("\n")).join("\n\n"),
-          icons: blocks.flatMap(block => block.icons).slice(0, MAX_ICONS)
-        })]
       } else {
-        contents = blocks.map((block, index) => withDetail(
-          { text: block.lines.join("\n"), icons: block.icons },
-          index === 0 && latestChanged
-        ))
+        // 版本推送附带详情（新增角色/武器/圣遗物的天赋命座精炼 + diff 的具体改动）；
+        // 详情构建失败不影响文字推送，渲染失败时发送端还有 detailText 兜底
+        let detail = null
+        let detailText = ""
+        if (latestChanged && cfg.notify.versionDiff) {
+          try {
+            const newDetails = await buildNewDetails(notifyItems, lang, latest)
+            const changes = buildChanges(version.diffs, lang, { ignoreSections: cfg.diffIgnoreSections })
+            // 旧版本 / 新版本 两栏对比：buildVersionSummary 里已构建好，直接复用
+            const comparison = version.comparison
+            detail = buildDetailModel({
+              newDetails,
+              changes,
+              diff: comparison,
+              from: version.summary?.from || state.latest,
+              to: version.summary?.to || latest,
+              lang
+            })
+            if (detail) detailText = renderDetailText({ newDetails, changes, comparison, lang })
+          } catch (error) {
+            logger.warn(`[nanoka] 构建详情失败，仅推送摘要：${error.message}`)
+          }
+        }
+
+        // 详情挂在合并块上；拆分发送时挂在第一块（版本摘要）
+        const withDetail = (content, include = true) =>
+          (include && (detail || detailText) ? { ...content, detail, detailText } : content)
+        if (cfg.notify.merge) {
+          contents = [withDetail({
+            text: blocks.map(block => block.lines.join("\n")).join("\n\n"),
+            icons: blocks.flatMap(block => block.icons).slice(0, MAX_ICONS)
+          })]
+        } else {
+          contents = blocks.map((block, index) => withDetail(
+            { text: block.lines.join("\n"), icons: block.icons },
+            index === 0 && latestChanged
+          ))
+        }
       }
     }
 

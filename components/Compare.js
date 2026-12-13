@@ -89,6 +89,7 @@ const TEXTS = {
     nothing: "没有可见的文本改动",
     page: function (index, total) { return "第 " + index + " / " + total + " 页" },
     levelNote: function (from, to) { return "Lv." + from + "–" + to + " 相同" },
+    refineNote: function (from, to) { return from === to ? "精炼 " + from : "精炼 " + from + "–" + to },
     refinement: function (level) { return "精炼 " + level },
     pieceSet: function (need) { return need + " 件套" },
     rowFallback: function (index) { return "第 " + (index + 1) + " 行" },
@@ -111,6 +112,7 @@ const TEXTS = {
     nothing: "No visible text changes",
     page: function (index, total) { return "Page " + index + " / " + total },
     levelNote: function (from, to) { return "Lv." + from + "–" + to + " identical" },
+    refineNote: function (from, to) { return from === to ? "R" + from : "R" + from + "–" + to },
     refinement: function (level) { return "R" + level },
     pieceSet: function (need) { return need + "-pc" },
     rowFallback: function (index) { return "Row " + (index + 1) },
@@ -319,6 +321,13 @@ export function collectItems(diffs) {
 }
 
 const stripLevel = context => String(context || "").replace(/\s*·\s*Lv\.?\d+$/i, "").trim()
+/** 精炼档位：context 形如 R1 ~ R5 */
+const refineLevelOf = context => {
+  const match = /^R?(\d+)$/i.exec(String(context || "").trim())
+  return match ? Number(match[1]) : 0
+}
+/** 把数字抹平，用于「只差一两个数字」的改动合并（精炼 R1~R5 常见） */
+const maskNumbers = text => String(text || "").replace(/\d+(?:\.\d+)?/g, "#")
 const levelOf = context => {
   const match = /·\s*Lv\.?(\d+)$/i.exec(String(context || ""))
   return match ? Number(match[1]) : 0
@@ -501,19 +510,24 @@ function buildSections(item, { lang, hide, skillTables }) {
 
     const key = String(change.key || "")
     const prefix = key.split(".")[0]
-    const context = stripLevel(change.context)
+    // 精炼效果：R1~R5 往往只差一两个数字，合并成一个「精炼」块，只差数字的档位并成一行
+    const refinement = section === "refinement"
+    const level = refinement ? refineLevelOf(change.context) : levelOf(change.context)
+    const context = refinement ? "" : stripLevel(change.context)
     const block = touch(section, prefix, context)
-    const mark = [labelKey, cleanRich(before), cleanRich(after)].join("\u0001")
+    const mark = refinement
+      ? [labelKey, maskNumbers(cleanRich(before)), maskNumbers(cleanRich(after))].join("\u0001")
+      : [labelKey, cleanRich(before), cleanRich(after)].join("\u0001")
     let row = block._levels.get(mark)
     if (row) {
-      const level = levelOf(change.context)
       if (level) row.levels.add(level)
       continue
     }
     row = {
       label: fieldLabel(labelKey, lang),
       note: "",
-      levels: new Set(levelOf(change.context) ? [levelOf(change.context)] : []),
+      refinement,
+      levels: new Set(level ? [level] : []),
       before: richHtml(decorateValue(labelKey, before, lang)),
       after: richHtml(decorateValue(labelKey, after, lang))
     }
@@ -551,7 +565,10 @@ function buildSections(item, { lang, hide, skillTables }) {
     if (block.rows.length === 0) continue
     block.rows = block.rows.map(row => {
       const levels = [...(row.levels || [])].sort((a, b) => a - b)
-      const note = row.note || (levels.length > 1 ? text.levelNote(levels[0], levels[levels.length - 1]) : "")
+      const span = levels.length > 0 ? text.levelNote(levels[0], levels[levels.length - 1]) : ""
+      const note = row.note || (row.refinement
+        ? (levels.length > 0 ? text.refineNote(levels[0], levels[levels.length - 1]) : "")
+        : (levels.length > 1 ? span : ""))
       const pair = highlightPair(row.before, row.after)
       return { label: row.label, note, before: pair.before, after: pair.after }
     })
@@ -596,17 +613,18 @@ function measureRows(rows) {
       for (const line of plain(text).split("\n")) total += Math.max(1, Math.ceil(Array.from(line).length / 26))
       return total
     }
-    // 行标签 24px + 单元格上下内边距 16px + 正文按 22px 行高
-    height += 40 + Math.max(lines(row.before), lines(row.after)) * 22
+    // 行标签 24px + 单元格上下内边距 22px + 正文按 24px 行高
+    height += 46 + Math.max(lines(row.before), lines(row.after)) * 24
   }
   return height
 }
 
 function itemHeight(item) {
-  let height = 104
+  // 页头：普通条目约 120px，角色立绘页头约 240px
+  let height = 120 + (item.splash ? 240 : 0)
   for (const section of item.sections) {
-    height += 42
-    for (const block of section.blocks) height += 34 + measureRows(block.rows)
+    height += 48
+    for (const block of section.blocks) height += 40 + measureRows(block.rows)
   }
   if (item.hiddenOnly) height += 30
   return height
@@ -674,6 +692,13 @@ export async function buildComparison(diffs, {
       id: item.id,
       name: item.name,
       icon: iconUrl(item.icon),
+      // 有调整的角色用祈愿立绘做页头大图（头像图标换成立绘）
+      splash: item.entity === "character"
+        ? iconUrl(String(item.icon || "").startsWith("UI_AvatarIcon_")
+          ? String(item.icon).replace("UI_AvatarIcon_", "UI_Gacha_AvatarImg_")
+          : item.icon)
+        : "",
+      isCharacter: item.entity === "character",
       stars: stars(item.rarity),
       status: STATUS_KEY[item.status] || "changed",
       statusLabel: text[STATUS_KEY[item.status] || "changed"],

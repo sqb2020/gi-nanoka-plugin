@@ -9,7 +9,7 @@
 import Config from "../components/Config.js"
 import { buildBetaNew } from "../components/Detector.js"
 import { buildDiffForConfig } from "../components/Compare.js"
-import { mergeDiffs, renderNewItems, renderSummary } from "../components/Diff.js"
+import { mergeDiffs, renderAddedMessage, renderChangedSummary, renderNewItems, renderSummary } from "../components/Diff.js"
 import { buildChanges, buildDetailModel, buildNewDetails, renderDetailText } from "../components/Detail.js"
 import { ENTITIES, getCategory, getDetail, getDiff, getGi, getManifest, getIcon, pageUrl } from "../components/NanokaApi.js"
 import { buildMessage } from "../components/Notifier.js"
@@ -483,7 +483,7 @@ export class NanokaQuery extends plugin {
     })
   }
 
-  /** #查看最新更新：最近一次测试服数据更新的变更摘要 + 具体改动详情 */
+  /** #查看最新更新：新增角色 / 新增武器 / 新增圣遗物 / 版本调整 分类多条消息 */
   async queryLatestDiff() {
     const e = this.e
     return this.run(e, async () => {
@@ -495,48 +495,98 @@ export class NanokaQuery extends plugin {
 
       const summary = mergeDiffs([diff], { ignoreSections: cfg.diffIgnoreSections })
       const comparison = await buildDiffForConfig([diff], cfg)
+      const from = diff.fromVersion
+      const to = diff.toVersion
+      const withImage = cfg.notify.withImage
+
+      // 新增条目：按分类各自一条消息（文字 + 详情卡）
+      const newItems = {}
+      for (const entity of ENTITIES) {
+        const added = summary.groups?.[entity]?.added || []
+        if (added.length === 0) continue
+        const data = await getCategory(gi.latest, entity)
+        newItems[entity] = added.slice(0, 4)
+          .filter(item => data[item.id])
+          .map(item => ({ id: item.id, item: data[item.id] }))
+      }
+
+      const sendSplit = cfg.splitByCategory !== false
+      if (sendSplit) {
+        const newDetails = await buildNewDetails(newItems, cfg.language, gi.latest).catch(error => {
+          logger.warn(`[nanoka-query] 构建新增详情失败，仅发文字：${error.message}`)
+          return null
+        })
+        const groups = [
+          { entity: "character", cards: newDetails?.characters || [] },
+          { entity: "weapon", cards: newDetails?.weapons || [] },
+          { entity: "artifact", cards: newDetails?.artifacts || [] }
+        ]
+        for (const group of groups) {
+          const entries = newItems[group.entity] || []
+          if (entries.length === 0) continue
+          const block = renderAddedMessage(group.entity, entries, cfg.language)
+          const detail = buildDetailModel({
+            newDetails: {
+              fetched: group.cards.length > 0,
+              characters: group.entity === "character" ? group.cards : [],
+              weapons: group.entity === "weapon" ? group.cards : [],
+              artifacts: group.entity === "artifact" ? group.cards : []
+            },
+            changes: null,
+            diff: null,
+            from,
+            to,
+            lang: cfg.language
+          })
+          await e.reply(await buildMessage(
+            { text: block.lines.join("\n"), icons: block.icons, detail, detailText: "" },
+            { withImage }
+          ))
+        }
+
+        const summaryBlock = renderChangedSummary({
+          summary,
+          comparison,
+          from,
+          to,
+          isBeta: gi.latest !== gi.live,
+          lang: cfg.language,
+          maxListed: cfg.maxListed
+        })
+        const diffDetail = buildDetailModel({ newDetails: { fetched: false }, changes: null, diff: comparison, from, to, lang: cfg.language })
+        const diffText = renderDetailText({ newDetails: { fetched: false }, changes: null, comparison, lang: cfg.language })
+        logger.mark(`[nanoka-query] 最新更新：${summaryBlock.title}（${comparison.total} 项）`)
+        await e.reply(await buildMessage(
+          { text: summaryBlock.lines.join("\n"), icons: [], detail: diffDetail, detailText: diffText },
+          { withImage }
+        ))
+        return true
+      }
+
+      // 关闭分类发送时退回单条消息
       const block = renderSummary({
         summary,
-        from: diff.fromVersion,
-        to: diff.toVersion,
+        from,
+        to,
         isBeta: gi.latest !== gi.live,
         lang: cfg.language,
         maxListed: cfg.maxListed,
         comparison
       })
-
-      // 详情：具体「改前 → 改后」+ 新增条目的天赋 / 精炼 / 套装效果
       let detail = null
       let detailText = ""
       try {
         const changes = buildChanges([diff], cfg.language, { ignoreSections: cfg.diffIgnoreSections })
-        const newItems = {}
-        for (const entity of ENTITIES) {
-          const added = summary.groups?.[entity]?.added || []
-          if (added.length === 0) continue
-          const data = await getCategory(gi.latest, entity)
-          newItems[entity] = added.slice(0, 4)
-            .filter(item => data[item.id])
-            .map(item => ({ id: item.id, item: data[item.id] }))
-        }
         const newDetails = await buildNewDetails(newItems, cfg.language, gi.latest)
-        detail = buildDetailModel({
-          newDetails,
-          changes,
-          diff: comparison,
-          from: diff.fromVersion,
-          to: diff.toVersion,
-          lang: cfg.language
-        })
+        detail = buildDetailModel({ newDetails, changes, diff: comparison, from, to, lang: cfg.language })
         if (detail) detailText = renderDetailText({ newDetails, changes, comparison, lang: cfg.language })
       } catch (error) {
         logger.warn(`[nanoka-query] 构建更新详情失败，仅发摘要：${error.message}`)
       }
-
       logger.mark(`[nanoka-query] 最新更新：${block.title}`)
       await e.reply(await buildMessage(
         { text: block.lines.join("\n"), icons: block.icons, detail, detailText },
-        { withImage: cfg.notify.withImage }
+        { withImage }
       ))
     })
   }

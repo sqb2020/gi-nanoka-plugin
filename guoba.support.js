@@ -25,7 +25,7 @@ export function supportGuoba() {
       title: "nanoka 图鉴更新推送",
       isV3: true,
       isV2: false,
-      version: "5.1.0",
+      version: "5.2.0",
       author: "sqb_whu",
       authorLink: "https://gitee.com/sqb_whu",
       link: "https://gitee.com/sqb_whu/gi-nanoka-plugin",
@@ -108,6 +108,7 @@ export function supportGuoba() {
           "旅行者的各元素形态、奇偶等（ID 形如 10000005-2）默认不单独推送"
         ),
         switchField("notifyBeyondWeapon", "真化 / 超越武器也算新武器", "ID 以 3 开头的武器默认不单独推送"),
+        switchField("splitByCategory", "分类多条消息", "新增角色 / 新增武器 / 新增圣遗物 / 版本调整 各自一条消息发送"),
         switchField("diffSkipQuotes", "对比图隐藏语音", "语音台词改动量大，默认只在条目清单里计数"),
         switchField("diffSkipStories", "对比图隐藏故事", "角色故事文本改动量大，默认隐藏"),
         {

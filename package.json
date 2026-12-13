@@ -1,6 +1,6 @@
 {
   "name": "gi-nanoka-plugin",
-  "version": "5.1.0",
+  "version": "5.2.0",
   "description": "TRSS-Yunzai 图鉴更新推送插件：检测 gi.nanoka.cc 的新角色 / 新圣遗物 / 新武器 / 测试服新版本并推送，纯 Node 实现，无需 Python / Chrome",
   "type": "module",
   "main": "index.js",

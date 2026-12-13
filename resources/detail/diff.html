@@ -28,7 +28,7 @@
   }
 
   /* 总览 */
-  .group { margin-top: 12px; }
+  .group { margin-top: 14px; }
   .group-title {
     font-size: 14px; font-weight: 700; color: #eef1f7;
     padding: 6px 2px 8px; border-bottom: 1px solid #262b3c;
@@ -57,56 +57,89 @@
   .chip.changed { background: #5560b8; }
 
   /* 条目卡 */
-  .item { margin-top: 12px; background: #1a1e2b; border-radius: 12px; padding: 12px 14px 14px; }
-  .item-head { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid #272c3d; }
+  .item { margin-top: 16px; background: #1a1e2b; border-radius: 14px; padding: 14px 15px 16px; }
+
+  /* 角色立绘页头 */
+  .splash {
+    position: relative; height: 230px; border-radius: 12px; overflow: hidden;
+    background: linear-gradient(160deg, #2a3048 0%, #171a26 80%);
+  }
+  .splash img.art {
+    width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block;
+  }
+  .splash .mask {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(18,20,28,0) 35%, rgba(18,20,28,.92) 100%);
+  }
+  .splash .meta {
+    position: absolute; left: 20px; bottom: 14px; right: 20px;
+    display: flex; align-items: flex-end; gap: 10px;
+  }
+  .splash .name { font-size: 28px; font-weight: 800; color: #fff; letter-spacing: 2px; text-shadow: 0 2px 10px rgba(0,0,0,.7); }
+  .splash .stars { color: #f5c75a; font-size: 14px; letter-spacing: 2px; margin-bottom: 5px; }
+  .splash .count { margin-left: auto; font-size: 12.5px; color: #cfd5e4; margin-bottom: 4px; }
+
+  /* 普通条目页头 */
+  .item-head { display: flex; align-items: center; gap: 12px; padding: 2px 2px 12px; }
   .item-icon {
-    width: 40px; height: 40px; border-radius: 50%;
+    width: 56px; height: 56px; border-radius: 12px;
     background: #262b3c; object-fit: cover; flex: none;
   }
-  .item-name { font-size: 16.5px; font-weight: 800; color: #f3f5fa; }
-  .item-stars { color: #f5c75a; font-size: 12px; letter-spacing: 1px; margin-left: 4px; }
-  .item-count { margin-left: auto; font-size: 12px; color: #9aa1b2; }
+  .item-name { font-size: 19px; font-weight: 800; color: #f3f5fa; }
+  .item-stars { color: #f5c75a; font-size: 13px; letter-spacing: 1px; margin-left: 6px; }
+  .item-count { margin-left: auto; font-size: 12.5px; color: #9aa1b2; }
 
   /* 两栏表头 */
-  .col-head { display: flex; gap: 10px; margin: 10px 0 2px; }
+  .col-head { display: flex; gap: 12px; margin: 12px 0 4px; }
   .col-h {
-    flex: 1; font-size: 12px; font-weight: 700; letter-spacing: .5px;
-    padding: 5px 10px; border-radius: 7px;
+    flex: 1; font-size: 12.5px; font-weight: 700; letter-spacing: .5px;
+    padding: 6px 12px; border-radius: 8px;
   }
   .col-h.old { color: #f0a9a9; background: rgba(224, 96, 96, .12); border-left: 3px solid #d36060; }
   .col-h.new { color: #96e2b8; background: rgba(76, 190, 130, .12); border-left: 3px solid #4cbe82; }
 
-  .section { margin-top: 12px; }
+  /* 分区：技能 / 命之座 … 之间留出明显间隔 */
+  .section { margin-top: 22px; }
   .section-title {
-    display: inline-block; font-size: 12.5px; font-weight: 700; color: #cfd5e4;
-    background: #262c3e; border-radius: 6px; padding: 3px 10px; margin-bottom: 6px;
+    display: flex; align-items: center; gap: 8px;
+    font-size: 14px; font-weight: 800; color: #e7ebf5;
+    padding: 0 2px 8px; border-bottom: 1px solid #2a3042; margin-bottom: 10px;
   }
-  .block { margin-top: 6px; }
+  .section-title::before {
+    content: ""; width: 4px; height: 15px; border-radius: 2px;
+    background: linear-gradient(180deg, #7c86e0, #9f86e8);
+  }
+
+  .block {
+    margin-top: 10px; padding: 11px 13px 13px;
+    background: rgba(255, 255, 255, .035);
+    border-radius: 12px; border-left: 3px solid #3a4363;
+  }
   .block-title {
-    font-size: 13.5px; font-weight: 700; color: #e9edf6;
-    padding: 5px 2px 3px;
+    font-size: 15px; font-weight: 800; color: #eef2fa;
+    padding: 1px 0 6px;
   }
   .block-title .branch {
-    font-size: 11px; color: #a5adc0; background: #262c3e;
-    border-radius: 4px; padding: 1px 6px; margin-right: 6px;
+    font-size: 11px; font-weight: 600; color: #a5adc0; background: #262c3e;
+    border-radius: 4px; padding: 2px 6px; margin-right: 8px; vertical-align: 2px;
   }
-  .block-title .block-note { font-size: 11.5px; font-weight: 400; color: #8f97aa; margin-left: 8px; }
+  .block-title .block-note { font-size: 12px; font-weight: 400; color: #8f97aa; margin-left: 8px; }
 
-  .row { margin-top: 6px; }
-  .row-label { font-size: 12px; color: #9ba3b6; padding: 2px 2px 4px; }
+  .row { margin-top: 10px; }
+  .row:first-of-type { margin-top: 2px; }
+  .row-label { font-size: 12.5px; color: #a2aabc; padding: 0 2px 6px; }
   .row-label .row-note {
-    font-size: 11px; color: #7f879a; margin-left: 6px;
-    background: #232838; border-radius: 4px; padding: 1px 6px;
+    font-size: 11px; color: #8b93a6; margin-left: 6px;
+    background: #232838; border-radius: 4px; padding: 1px 7px;
   }
-  .cols { display: flex; gap: 10px; }
+  .cols { display: flex; gap: 12px; }
   .cell {
-    flex: 1; min-width: 0; font-size: 13px; line-height: 1.7;
-    padding: 8px 10px; border-radius: 8px; word-break: break-word;
-    white-space: normal;
+    flex: 1; min-width: 0; font-size: 13.5px; line-height: 1.78;
+    padding: 11px 13px; border-radius: 10px; word-break: break-word;
   }
-  .cell.old { background: rgba(120, 60, 60, .16); }
-  .cell.new { background: rgba(60, 120, 90, .16); }
-  .cell:empty::after { content: "（无）"; color: #5f6678; font-size: 12px; }
+  .cell.old { background: rgba(120, 60, 60, .15); }
+  .cell.new { background: rgba(60, 120, 90, .15); }
+  .cell:empty::after { content: "（无）"; color: #5f6678; font-size: 12.5px; }
 
   .cell .del, .cell del {
     color: #ff9e9e; background: rgba(224, 84, 84, .22);
@@ -120,12 +153,11 @@
   .cell .del span, .cell .ins span { color: inherit; }
 
   .hidden-note {
-    margin-top: 10px; font-size: 12px; color: #8f97aa;
-    background: rgba(0, 0, 0, .2); border-radius: 8px; padding: 7px 10px;
+    margin-top: 12px; font-size: 12px; color: #8f97aa;
+    background: rgba(0, 0, 0, .2); border-radius: 8px; padding: 8px 12px;
   }
-  .overflow { margin-top: 10px; font-size: 12px; color: #8f97aa; text-align: center; }
-  .footer { margin-top: 14px; font-size: 11.5px; color: #666d7e; text-align: center; }
-  .footer .page-no { color: #8f97aa; }
+  .overflow { margin-top: 12px; font-size: 12px; color: #8f97aa; text-align: center; }
+  .footer { margin-top: 16px; font-size: 11.5px; color: #666d7e; text-align: center; }
 </style>
 </head>
 <body>
@@ -157,6 +189,17 @@
 
   {{each page.items item}}
   <div class="item">
+    {{if item.splash}}
+    <div class="splash">
+      <img class="art" src="{{item.splash}}" onerror="this.style.display='none'">
+      <div class="mask"></div>
+      <div class="meta">
+        <div class="name">{{item.name}}</div>
+        <div class="stars">{{item.stars}}</div>
+        <div class="count">{{item.countText}}</div>
+      </div>
+    </div>
+    {{else}}
     <div class="item-head">
       {{if item.icon}}<img class="item-icon" src="{{item.icon}}" onerror="this.style.display='none'">{{/if}}
       <div>
@@ -165,6 +208,7 @@
       <span class="chip {{item.status}}">{{item.statusLabel}}</span>
       <span class="item-count">{{item.countText}}</span>
     </div>
+    {{/if}}
 
     <div class="col-head">
       <div class="col-h old">{{labels.old}}</div>

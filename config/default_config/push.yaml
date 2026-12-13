@@ -33,6 +33,9 @@ notifyBeyondWeapon: false
 # 「有调整」一节中忽略的分区（填 CDN 的分区名），例如觉得规则术语太吵可加 linkedTerms
 diffIgnoreSections: []
 
+# 按分类拆成多条消息发送：新增角色 / 新增武器 / 新增圣遗物 / 版本调整 各自一条
+splitByCategory: true
+
 # 版本对比图里是否隐藏语音 / 故事（这两类改动量最大，通常与战斗数据无关）
 diffSkipQuotes: true
 diffSkipStories: true
