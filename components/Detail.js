@@ -452,9 +452,10 @@ export function buildDetailModel({ newDetails, changes, diff, from, to, lang = "
     characters: newDetails?.characters || [],
     weapons: newDetails?.weapons || [],
     artifacts: newDetails?.artifacts || [],
-    changed: changes?.items || [],
-    changedTruncated: changes?.truncated ? changes.total - changes.items.length : 0,
-    changedTruncatedText: changes?.truncated ? text.moreItems(changes.total - changes.items.length) : "",
+    // 有对比页时不再输出旧版「改动明细」单列图，避免同一批改动出两套图
+    changed: hasDiff ? [] : (changes?.items || []),
+    changedTruncated: !hasDiff && changes?.truncated ? changes.total - changes.items.length : 0,
+    changedTruncatedText: !hasDiff && changes?.truncated ? text.moreItems(changes.total - changes.items.length) : "",
     newTitleCharacter: text.newTitle("character"),
     newTitleWeapon: text.newTitle("weapon"),
     newTitleArtifact: text.newTitle("artifact"),

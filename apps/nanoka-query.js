@@ -494,13 +494,15 @@ export class NanokaQuery extends plugin {
       if (!diff || !Array.isArray(diff.items)) return e.reply(T[cfg.language].noDiff(gi.latest))
 
       const summary = mergeDiffs([diff], { ignoreSections: cfg.diffIgnoreSections })
+      const comparison = await buildDiffForConfig([diff], cfg)
       const block = renderSummary({
         summary,
         from: diff.fromVersion,
         to: diff.toVersion,
         isBeta: gi.latest !== gi.live,
         lang: cfg.language,
-        maxListed: cfg.maxListed
+        maxListed: cfg.maxListed,
+        comparison
       })
 
       // 详情：具体「改前 → 改后」+ 新增条目的天赋 / 精炼 / 套装效果
@@ -518,7 +520,6 @@ export class NanokaQuery extends plugin {
             .map(item => ({ id: item.id, item: data[item.id] }))
         }
         const newDetails = await buildNewDetails(newItems, cfg.language, gi.latest)
-        const comparison = await buildDiffForConfig([diff], cfg)
         detail = buildDetailModel({
           newDetails,
           changes,

@@ -98,7 +98,9 @@ async function buildVersionSummary(from, to, available, lang, cfg) {
     }
   }
   if (diffs.length > 0) {
-    return { summary: mergeDiffs(diffs, { ignoreSections: cfg.diffIgnoreSections }), fallback: false, diffs }
+    // 同步构建「旧版本 / 新版本」对比：文字摘要与对比图用同一份口径
+    const comparison = await buildDiffForConfig(diffs, cfg)
+    return { summary: mergeDiffs(diffs, { ignoreSections: cfg.diffIgnoreSections }), fallback: false, diffs, comparison }
   }
 
   // 退路：站点没给清单时，直接比对两个版本的分类清单
@@ -118,7 +120,8 @@ async function buildVersionSummary(from, to, available, lang, cfg) {
   const total = Object.values(groups).reduce((sum, group) => sum + group.added.length + group.changed.length + group.removed.length, 0)
   return {
     summary: total > 0 ? { from, to, generatedAt: "", groups, total } : null,
-    fallback: true
+    fallback: true,
+    comparison: null
   }
 }
 
@@ -198,7 +201,8 @@ export function runCheck({ force = false, reason = "定时" } = {}) {
         newItems: notifyItems,
         lang,
         maxListed: cfg.maxListed,
-        fallback: version.fallback
+        fallback: version.fallback,
+        comparison: version.comparison
       }))
       keyParts.push(`ver:${state.latest}>${latest}`)
     } else if (hasNewItems) {
@@ -221,8 +225,8 @@ export function runCheck({ force = false, reason = "定时" } = {}) {
         try {
           const newDetails = await buildNewDetails(notifyItems, lang, latest)
           const changes = buildChanges(version.diffs, lang, { ignoreSections: cfg.diffIgnoreSections })
-          // 旧版本 / 新版本 两栏对比：把 diff 里每一条改动都摆出来
-          const comparison = await buildDiffForConfig(version.diffs, cfg)
+          // 旧版本 / 新版本 两栏对比：buildVersionSummary 里已构建好，直接复用
+          const comparison = version.comparison
           detail = buildDetailModel({
             newDetails,
             changes,
