@@ -7,6 +7,7 @@
  * 定时检查与订阅指令在 apps/nanoka-updater.js，图鉴查询在 apps/nanoka-query.js。
  */
 export * from "./apps/nanoka-query.js"
+export * from "./apps/nanoka-help.js"
 export * from "./apps/nanoka-updater.js"
 
 logger.mark("[nanoka] gi.nanoka.cc 图鉴更新推送插件已加载（无需 Python / Chrome）")
