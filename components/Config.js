@@ -38,6 +38,7 @@ const FALLBACK = {
   notifyCharacterVariants: false,
   notifyBeyondWeapon: false,
   diffIgnoreSections: [],
+  splitByCategory: true,
   diffSkipQuotes: true,
   diffSkipStories: true,
   diffMaxPages: 0,
@@ -127,6 +128,7 @@ function normalize(cfg) {
     ? out.diffIgnoreSections.filter(item => typeof item === "string" && item)
     : []
   out.maxListed = Math.round(clampNumber(out.maxListed, 3, 50, 50))
+  out.splitByCategory = out.splitByCategory !== false
   out.diffSkipQuotes = out.diffSkipQuotes !== false
   out.diffSkipStories = out.diffSkipStories !== false
   out.diffMaxPages = Math.round(clampNumber(out.diffMaxPages, 0, 40, 0))
